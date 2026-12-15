@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory System Architecture</title>
+<style>
+  :root {
+    --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --muted: #64748b;
+    --border: #e2e8f0; --accent: #2563eb; --fe: #dbeafe; --be: #dcfce7; --data: #fef9c3; --warn: #fee2e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f172a; --surface: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+      --border: #334155; --accent: #60a5fa; --fe: #1e3a5f; --be: #14532d; --data: #713f12; --warn: #7f1d1d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  p.lead { color: var(--muted); margin: 0; }
+  code { font: 13px ui-monospace, Consolas, monospace; background: var(--border); padding: 1px 5px; border-radius: 4px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+
+  /* Architecture diagram: three tiers laid out with CSS grid, arrows between */
+  .arch { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 12px; }
+  .tier { border-radius: 10px; padding: 16px; border: 1px solid var(--border); }
+  .tier.fe { background: var(--fe); } .tier.be { background: var(--be); } .tier.data { background: var(--data); }
+  .tier .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .tier .box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; margin-top: 8px; font-size: 13px; }
+  .arrow { display: flex; flex-direction: column; justify-content: center; align-items: center; color: var(--muted); font-size: 12px; text-align: center; }
+  .arrow span { font-size: 22px; line-height: 1; }
+  @media (max-width: 760px) {
+    .arch { grid-template-columns: 1fr; }
+    .arrow span { transform: rotate(90deg); }
+  }
+
+  /* Data-flow steps */
+  .flow { counter-reset: step; list-style: none; padding: 0; }
+  .flow li { counter-increment: step; position: relative; padding: 10px 12px 10px 48px; margin: 8px 0;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  .flow li::before { content: counter(step); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px;
+    border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; display: grid; place-items: center; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .table-wrap { overflow-x: auto; }
+  .note { background: var(--warn); border-radius: 8px; padding: 12px 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Factory Inventory Management</h1>
+  <p class="lead">Architecture overview: a Vue 3 single-page app talking to a FastAPI backend that serves in-memory mock data loaded from JSON files. There is no database.</p>
+
+  <h2>System architecture</h2>
+  <div class="arch">
+    <div class="tier fe">
+      <div class="label">Frontend &middot; :3000</div>
+      <h3>Vue 3 SPA (Vite)</h3>
+      <div class="box">Views: Dashboard, Inventory, Orders, Demand, Spending, Reports</div>
+      <div class="box">Components: FilterBar, detail modals, ProfileMenu, LanguageSwitcher</div>
+      <div class="box">Composables: useFilters, useI18n, useAuth</div>
+      <div class="box"><code>api.js</code> (axios client)</div>
+    </div>
+    <div class="arrow"><span>&rarr;</span>HTTP GET<br>JSON</div>
+    <div class="tier be">
+      <div class="label">Backend &middot; :8001</div>
+      <h3>FastAPI (Uvicorn)</h3>
+      <div class="box"><code>main.py</code>: routes, CORS (all origins)</div>
+      <div class="box">Filter helpers: <code>apply_filters</code>, <code>filter_by_month</code></div>
+      <div class="box">Pydantic models: response validation</div>
+      <div class="box">Aggregations: dashboard summary, reports</div>
+    </div>
+    <div class="arrow"><span>&larr;</span>loaded once<br>at startup</div>
+    <div class="tier data">
+      <div class="label">Data</div>
+      <h3>JSON files in memory</h3>
+      <div class="box"><code>mock_data.py</code> loader</div>
+      <div class="box">inventory, orders, demand_forecasts</div>
+      <div class="box">backlog_items, purchase_orders</div>
+      <div class="box">spending, transactions</div>
+    </div>
+  </div>
+  <p class="muted">Changes don't persist: restarting the server reloads the data from <code>server/data/*.json</code>.</p>
+
+  <h2>Tech stack</h2>
+  <div class="grid">
+    <div class="card"><h3>Frontend</h3><ul>
+      <li>Vue 3 (Composition API)</li><li>Vue Router 4 (history mode)</li>
+      <li>Axios for HTTP</li><li>Vite 8 dev server and build</li>
+      <li>Custom SVG charts, CSS Grid layouts</li><li>i18n: English and Japanese</li></ul></div>
+    <div class="card"><h3>Backend</h3><ul>
+      <li>Python 3.11+</li><li>FastAPI</li><li>Pydantic v2</li>
+      <li>Uvicorn ASGI server</li><li>uv for environment and dependency management</li></ul></div>
+    <div class="card"><h3>Testing &amp; tooling</h3><ul>
+      <li>pytest + FastAPI TestClient (<code>tests/backend</code>)</li>
+      <li>pytest-cov, httpx</li><li>Node 20.19+ required by Vite 8</li></ul></div>
+  </div>
+
+  <h2>Request data flow</h2>
+  <ol class="flow">
+    <li>The user changes a filter in <strong>FilterBar</strong>: time period, warehouse, category or order status.</li>
+    <li><strong>useFilters</strong> holds the shared filter state; views watch it and reload their data.</li>
+    <li><strong>api.js</strong> turns the filters into query params and calls <code>http://localhost:8001/api/...</code>.</li>
+    <li><strong>FastAPI</strong> filters the in-memory lists: warehouse and category with <code>apply_filters</code>, months and quarters with <code>filter_by_month</code>.</li>
+    <li><strong>Pydantic</strong> validates the response shape, which is returned as JSON.</li>
+    <li>The view stores the raw data in <code>ref</code>s, and <code>computed</code> properties derive the KPIs, charts and tables.</li>
+  </ol>
+
+  <h2>API endpoints</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Endpoint</th><th>Filters</th><th>Used by</th></tr>
+    <tr><td><code>GET /api/inventory</code>, <code>/{id}</code></td><td>warehouse, category</td><td>Inventory, Dashboard</td></tr>
+    <tr><td><code>GET /api/orders</code>, <code>/{id}</code></td><td>warehouse, category, status, month</td><td>Orders, Dashboard</td></tr>
+    <tr><td><code>GET /api/dashboard/summary</code></td><td>all filters</td><td>Dashboard KPIs</td></tr>
+    <tr><td><code>GET /api/demand</code></td><td>none</td><td>Demand</td></tr>
+    <tr><td><code>GET /api/backlog</code></td><td>none</td><td>Dashboard backlog panel</td></tr>
+    <tr><td><code>GET /api/spending/summary | monthly | categories | transactions</code></td><td>none</td><td>Spending</td></tr>
+    <tr><td><code>GET /api/reports/quarterly | monthly-trends</code></td><td>none</td><td>Reports</td></tr>
+  </table>
+  </div>
+
+  <h2>Known gaps</h2>
+  <div class="note">
+    <ul>
+      <li><code>api.js</code> calls <code>/api/tasks</code> and <code>/api/purchase-orders</code>, but the backend has no routes for them, so those calls return 404.</li>
+      <li><code>Dashboard.vue</code> uses a <code>PurchaseOrderModal</code> component that doesn't exist.</li>
+      <li><code>Backlog.vue</code> exists but isn't registered in the router.</li>
+    </ul>
+  </div>
+
+  <h2>Key files</h2>
+  <div class="grid">
+    <div class="card"><h3>Client</h3><ul>
+      <li><code>client/src/main.js</code>: router setup</li>
+      <li><code>client/src/App.vue</code>: shell and global styles</li>
+      <li><code>client/src/api.js</code>: API client</li>
+      <li><code>client/src/views/*.vue</code></li></ul></div>
+    <div class="card"><h3>Server</h3><ul>
+      <li><code>server/main.py</code>: routes and models</li>
+      <li><code>server/mock_data.py</code>: JSON loader</li>
+      <li><code>server/data/*.json</code></li>
+      <li><code>tests/backend/</code>: API tests</li></ul></div>
+  </div>
+</main>
+</body>
+</html>

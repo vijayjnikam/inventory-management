@@ -6,6 +6,7 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '補充発注',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -106,6 +107,8 @@ export default {
     title: '注文',
     description: '顧客注文の表示と管理',
     allOrders: 'すべての注文',
+    submittedOrders: '発注済み注文',
+    noSubmittedOrders: '発注済みの補充注文はまだありません',
     totalOrders: '総注文数',
     totalRevenue: '総収益',
     avgOrderValue: '平均注文額',
@@ -125,7 +128,11 @@ export default {
       totalValue: '合計金額',
       status: 'ステータス',
       expectedDelivery: '予定配達日',
-      actualDelivery: '実際の配達日'
+      actualDelivery: '実際の配達日',
+      leadTime: 'リードタイム',
+      itemCount: '品目数',
+      totalCost: '合計コスト',
+      createdDate: '作成日'
     }
   },
 
@@ -185,6 +192,36 @@ export default {
       change: '変化',
       trend: 'トレンド',
       period: '期間'
+    }
+  },
+
+  // Restocking
+  restocking: {
+    title: '補充発注',
+    description: '需要が増加している品目の補充発注を予算内で計画します',
+    budget: '予算',
+    selectedTotal: '選択合計',
+    remaining: '残予算',
+    itemsSelected: '選択品目数',
+    placeOrder: '発注する',
+    placing: '発注中...',
+    orderPlaced: '発注が完了しました',
+    viewOrders: '注文を表示',
+    noRecommendations: '補充の推奨はありません。予測需要が現在の需要を上回る品目がありません',
+    included: '含む',
+    excluded: '除外',
+    days: '日',
+    orderId: '注文ID',
+    expectedDelivery: '予定配達日',
+    table: {
+      sku: 'SKU',
+      itemName: '品目名',
+      trend: 'トレンド',
+      quantity: '数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム(日)',
+      status: 'ステータス'
     }
   },
 
